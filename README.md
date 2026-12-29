@@ -1,5 +1,4 @@
 # Portfolio Tracker - mrcaption49
--- 002@gmail.com
 
 ## Deploy on Render
 1. Push this folder to GitHub.

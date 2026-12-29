@@ -43,3 +43,19 @@ class LogoutTests(TestCase):
         self.assertContains(self.client.get("/"), 'action="/logout/"')
         self.assertRedirects(self.client.post("/logout/"), "/login/")
         self.assertEqual(self.client.get("/api/items/").status_code, 302)
+
+
+class SignupTests(TestCase):
+    def test_signup_gives_private_non_staff_account(self):
+        owner = User.objects.create_user("owner", password="pw-12345")
+        FixedDeposit.objects.create(owner=owner, uid="fd1", bank="SBI", principal=1000, rate=5, start_date=date(2026, 1, 1))
+        self.assertContains(self.client.get("/login/"), "/signup/")
+        self.assertContains(self.client.get("/signup/"), "Create account")
+        data = {"username": "newbie", "password1": "Green-Coin-4821", "password2": "Green-Coin-4821"}
+        self.assertRedirects(self.client.post("/signup/", data), "/")
+        self.assertFalse(User.objects.get(username="newbie").is_staff)
+        self.assertEqual(self.client.get("/api/items/").json()["items"], [])
+
+    def test_signup_can_be_closed(self):
+        with self.settings(ALLOW_SIGNUP=False):
+            self.assertEqual(self.client.get("/signup/").status_code, 404)

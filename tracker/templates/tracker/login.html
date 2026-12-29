@@ -21,6 +21,7 @@ button{width:100%;font:inherit;font-weight:700;color:#fff;border:0;border-radius
 button:hover{transform:translateY(-2px);box-shadow:0 8px 18px #14532d55}
 .err{background:#fdecea;color:#9b1c1c;border-radius:12px;padding:10px;margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.alt{margin:16px 0 0}a{color:#15803d;font-weight:700}
 </style></head><body>
 <div class="orb"></div><div class="orb"></div>
 <main>
@@ -34,5 +35,6 @@ button:hover{transform:translateY(-2px);box-shadow:0 8px 18px #14532d55}
 <input type="hidden" name="next" value="{{ next }}">
 <button>Sign in</button>
 </form>
+{% if request.path == "/login/" %}<p class="alt">New here? <a href="/signup/">Create an account</a></p>{% endif %}
 </main>
 </body></html>

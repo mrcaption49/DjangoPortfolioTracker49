@@ -50,3 +50,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/login/"
+# set ALLOW_SIGNUP=0 to stop new registrations
+ALLOW_SIGNUP = os.getenv("ALLOW_SIGNUP", "1") == "1"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"django.contrib.auth.password_validation.{v}"}
+    for v in ("UserAttributeSimilarityValidator", "MinimumLengthValidator",
+              "CommonPasswordValidator", "NumericPasswordValidator")
+]

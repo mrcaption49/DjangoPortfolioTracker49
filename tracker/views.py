@@ -1,8 +1,12 @@
 import json
 from pathlib import Path
+from django.conf import settings
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
+from django.shortcuts import redirect, render
 from django.core.exceptions import ValidationError
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods
 from .models import FixedDeposit, SavingsAccount
@@ -13,6 +17,18 @@ FD = {"bank": "bank", "nickname": "nick", "principal": "p", "rate": "r", "start_
       "years": "y", "months": "m", "days": "d", "compounding": "n", "logo": "logo"}
 SAV = {"bank": "bank", "nickname": "nick", "balance": "bal", "rate": "r"}
 NUMBERS = {"principal", "rate", "balance"}
+
+
+def signup(request):
+    if not settings.ALLOW_SIGNUP:
+        raise Http404
+    if request.user.is_authenticated:
+        return redirect("/")
+    form = UserCreationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        login(request, form.save())  # a normal user: no admin access
+        return redirect("/")
+    return render(request, "tracker/signup.html", {"form": form})
 
 
 @login_required
