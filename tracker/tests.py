@@ -1,5 +1,7 @@
+from datetime import date
 from django.contrib.auth.models import User
 from django.test import TestCase
+from .models import FixedDeposit
 
 
 class ApiTests(TestCase):
@@ -25,3 +27,11 @@ class LoginTests(TestCase):
             self.assertTemplateUsed(self.client.get(url), "tracker/login.html")
         self.assertContains(self.client.post("/login/", {"username": "b", "password": "no"}), "Wrong username")
         self.assertRedirects(self.client.post("/login/", {"username": "b", "password": "pw-12345"}), "/")
+
+
+class InterestTests(TestCase):
+    def test_matches_page_figures(self):
+        expected = {12: 602822, 4: 602241, 2: 601387, 1: 599731, 0: 593836, -4: 593836, -12: 593351}
+        for n, value in expected.items():
+            fd = FixedDeposit(principal=500000, rate=6.25, start_date=date(2026, 3, 14), years=3, compounding=n)
+            self.assertEqual(fd.maturity_value, value, n)

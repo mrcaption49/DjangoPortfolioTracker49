@@ -21,13 +21,15 @@ class Holding(models.Model):
 
 
 class FixedDeposit(Holding):
-    COMPOUNDING = [(4, "Quarterly"), (12, "Monthly"), (2, "Half-yearly"), (1, "Yearly"), (0, "Paid out / simple")]
+    COMPOUNDING = [(4, "Reinvested, quarterly"), (12, "Reinvested, monthly"), (2, "Reinvested, half-yearly"),
+                   (1, "Reinvested, yearly"), (-12, "Paid out monthly"), (-4, "Paid out quarterly"),
+                   (0, "Simple interest at maturity")]
     principal = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(1)])
     start_date = models.DateField()
     years = models.PositiveSmallIntegerField(default=1, validators=[MaxValueValidator(30)])
     months = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(120)])
     days = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(3650)])
-    compounding = models.PositiveSmallIntegerField(choices=COMPOUNDING, default=4)
+    compounding = models.SmallIntegerField(choices=COMPOUNDING, default=4)
     logo = models.TextField(blank=True, validators=[RegexValidator(r"^data:image/png;base64,[A-Za-z0-9+/=]+$")])
 
     @property
@@ -39,9 +41,22 @@ class FixedDeposit(Holding):
 
     @property
     def maturity_value(self):
-        t = (self.maturity_date - self.start_date).days / 365
-        p, r, n = float(self.principal), float(self.rate) / 100, self.compounding
-        return round(p * (1 + r / n) ** (n * t) if n else p * (1 + r * t))
+        """Principal plus all interest (for payout FDs, including the payouts). Same rules as the page."""
+        start, end, n = self.start_date, self.maturity_date, self.compounding
+        p, r = float(self.principal), float(self.rate) / 100
+        t = (end - start).days / 365
+        if n > 0:
+            def period_end(k):
+                total = start.month - 1 + k * 12 // n
+                year, month = start.year + total // 12, total % 12 + 1
+                return date(year, month, min(start.day, calendar.monthrange(year, month)[1]))
+            k = 0
+            while period_end(k + 1) <= end:
+                k += 1
+            return round(p * (1 + r / n) ** k * (1 + r * (end - period_end(k)).days / 365))
+        if n == -12:  # monthly payout is discounted from the quarterly rate
+            return round(p + p * ((1 + r / 4) ** (1 / 3) - 1) * 12 * t)
+        return round(p * (1 + r * t))
 
 
 class SavingsAccount(Holding):

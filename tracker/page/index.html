@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FD Tracker</title>
+<title>Portfolio Tracker - mrcaption49</title>
 <meta name="claude:search" content="A portfolio tracker for fixed deposits and savings accounts. You add deposits and balances from different banks and see total investment, maturity value, interest and days left. Separate tabs show bank-coloured cards.">
 <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -406,16 +406,11 @@ $('savs').onpointermove=$('cards').onpointermove;$('savs').onpointerout=$('cards
 function run(el){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const to=+el.textContent.replace(/\D/g,''),t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/1500));el.textContent=inr(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 for(const id of['cards','savs'])new MutationObserver(()=>$(id).querySelectorAll('article.in .big').forEach(el=>{if(!el.dataset.run){el.dataset.run=1;run(el)}})).observe($(id),{childList:true});
 function start(msg){ready=true;$('st').textContent=msg;render()}
-(async()=>{
- try{
-  const db=window.claude&&await claude.use('db'),user=db&&await claude.use('user');
-  if(user){
-   col=db.collection('data/users/'+await user.id());
-   col.onSnapshot(s=>{list=s.docs.map(d=>({...d.data(),id:d.id}));start('Saved to your account')},()=>{$('st').textContent='Could not load your deposits. Reopen the page.'});
-   return;
-  }
- }catch(e){col=null}
- try{list=JSON.parse(localStorage.getItem('fds'))||[]}catch(e){}
- start('Saved in this browser only');
-})();
+const csrf=()=>(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';
+async function api(path,method='GET',body){
+ const res=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:body&&JSON.stringify(body)});
+ if(!res.ok||res.redirected)throw new Error('Request failed');return res.json();
+}
+col={doc:id=>({set:item=>api('/api/items/'+id+'/','PUT',item),delete:()=>api('/api/items/'+id+'/','DELETE')})};
+api('/api/items/').then(d=>{list=d.items;start('Saved to your account')}).catch(()=>{$('st').textContent='Could not load your data. Sign in again.'});
 </script></body></html>
