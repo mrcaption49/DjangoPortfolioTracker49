@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 from tracker import views
 
@@ -11,6 +11,7 @@ admin.site.index_title = "Deposits and accounts"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", LoginView.as_view(template_name="tracker/login.html"), name="login"),
+    path("logout/", LogoutView.as_view(), name="logout"),
     path("", views.home),
     path("api/items/", views.items),
     path("api/items/<str:uid>/", views.item),

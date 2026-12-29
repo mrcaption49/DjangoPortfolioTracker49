@@ -196,9 +196,11 @@ h1{font-size:1.1rem}
 article.gone{pointer-events:none;animation:bye .75s cubic-bezier(.5,-.3,.7,1) forwards!important}
 @keyframes bye{0%{opacity:1}25%{transform:scale(1.05) rotate(-2deg);box-shadow:0 0 0 4px #dc2626}100%{opacity:0;transform:translateY(120px) scale(.2) rotate(14deg);filter:grayscale(1) blur(3px)}}
 @media(prefers-reduced-motion:reduce){article.gone{animation:none!important;opacity:0}}
+.nav form.logout{position:static;display:flex;width:auto;padding:0;background:none;box-shadow:none;overflow:visible;animation:none}
+@media(max-width:600px){.nav form.logout{order:2}}
 </style></head><body><div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div><main>
 <div class="nav"><div><h1>Portfolio Tracker - mrcaption49</h1><span class="mute" id="st" role="status">Loading…</span></div>
-<button id="pdf" hidden>Download PDF</button><button class="pri" id="add">+ Add FD</button><span class="bigcoin" aria-hidden="true">₹</span></div>
+<button id="pdf" hidden>Download PDF</button><button class="pri" id="add">+ Add FD</button><form class="logout" method="post" action="/logout/" onsubmit="this.csrfmiddlewaretoken.value=csrf()"><input type="hidden" name="csrfmiddlewaretoken"><button>Logout</button></form><span class="bigcoin" aria-hidden="true">₹</span></div>
 <section class="panel port"><div><span class="mute">Total investment (FDs + savings)</span><b class="pbig" id="pt">₹0</b><span class="mute" id="psplit"></span></div></section>
 <div class="tabs" id="tabs" role="tablist"><button role="tab" id="b-fd" aria-selected="true"><i aria-hidden="true">🏦</i><span><b>Fixed deposits</b><small id="tabfd">₹0</small></span></button><button role="tab" id="b-sav" aria-selected="false"><i aria-hidden="true">💳</i><span><b>Savings accounts</b><small id="tabsv">₹0</small></span></button></div>
 <div id="tfd">

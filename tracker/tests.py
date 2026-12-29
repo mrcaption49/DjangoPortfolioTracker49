@@ -35,3 +35,11 @@ class InterestTests(TestCase):
         for n, value in expected.items():
             fd = FixedDeposit(principal=500000, rate=6.25, start_date=date(2026, 3, 14), years=3, compounding=n)
             self.assertEqual(fd.maturity_value, value, n)
+
+
+class LogoutTests(TestCase):
+    def test_logout(self):
+        self.client.force_login(User.objects.create_user("c", password="pw-12345"))
+        self.assertContains(self.client.get("/"), 'action="/logout/"')
+        self.assertRedirects(self.client.post("/logout/"), "/login/")
+        self.assertEqual(self.client.get("/api/items/").status_code, 302)
