@@ -201,6 +201,19 @@ article.gone{pointer-events:none;animation:bye .75s cubic-bezier(.5,-.3,.7,1) fo
 body.mask #pt,body.mask #psplit,body.mask #tp,body.mask #tm,body.mask #ti,body.mask #stot,body.mask #sint,body.mask #tabfd,body.mask #tabsv,body.mask #key .row b,body.mask article .big,body.mask article .big+.mute,body.mask #cards dl div:nth-child(-n+2) dd,body.mask #savs dl div:nth-child(n+2) dd{color:transparent!important;position:relative;user-select:none;text-shadow:none}
 body.mask #pt::after,body.mask #psplit::after,body.mask #tp::after,body.mask #tm::after,body.mask #ti::after,body.mask #stot::after,body.mask #sint::after,body.mask #tabfd::after,body.mask #tabsv::after,body.mask #key .row b::after,body.mask article .big::after,body.mask article .big+.mute::after,body.mask #cards dl div:nth-child(-n+2) dd::after,body.mask #savs dl div:nth-child(n+2) dd::after{content:'₹ ••••';position:absolute;left:0;top:0;color:var(--ink);white-space:nowrap}
 body.mask .pop{filter:blur(7px)}
+@media(max-width:900px){
+.nav>div:first-child{flex:1 1 calc(100% - 90px);min-width:0;margin:0}
+.nav .bigcoin{order:1;width:64px;font-size:34px}
+.nav>#eye,.nav>#pdf,.nav>#add,.nav form.logout{order:2;flex:1 1 0;min-width:0;white-space:nowrap}
+.nav form.logout button{width:100%}
+}
+@media(max-width:600px){
+.nav>#eye,.nav>#pdf,.nav form.logout{flex:1 1 40%;padding-left:6px;padding-right:6px;font-size:.92rem}
+.nav form.logout{padding:0}
+.nav>#add{order:3;flex:1 1 100%}
+.hero::before{top:52px;right:14px;font-size:40px}
+.hero .gain{margin-right:56px}
+}
 </style></head><body><div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div><main>
 <div class="nav"><div><h1>Portfolio Tracker - mrcaption49</h1><span class="mute" id="st" role="status">Loading…</span></div>
 <button id="eye" aria-pressed="false">🙈 Hide amounts</button><button id="pdf" hidden>Download PDF</button><button class="pri" id="add">+ Add FD</button><form class="logout" method="post" action="/logout/" onsubmit="this.csrfmiddlewaretoken.value=csrf()"><input type="hidden" name="csrfmiddlewaretoken"><button>Logout</button></form><span class="bigcoin" aria-hidden="true">₹</span></div>
