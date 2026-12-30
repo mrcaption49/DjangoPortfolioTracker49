@@ -198,9 +198,12 @@ article.gone{pointer-events:none;animation:bye .75s cubic-bezier(.5,-.3,.7,1) fo
 @media(prefers-reduced-motion:reduce){article.gone{animation:none!important;opacity:0}}
 .nav form.logout{position:static;display:flex;width:auto;padding:0;background:none;box-shadow:none;overflow:visible;animation:none}
 @media(max-width:600px){.nav form.logout{order:2}}
+body.mask #pt,body.mask #psplit,body.mask #tp,body.mask #tm,body.mask #ti,body.mask #stot,body.mask #sint,body.mask #tabfd,body.mask #tabsv,body.mask #key .row b,body.mask article .big,body.mask article .big+.mute,body.mask #cards dl div:nth-child(-n+2) dd,body.mask #savs dl div:nth-child(n+2) dd{color:transparent!important;position:relative;user-select:none;text-shadow:none}
+body.mask #pt::after,body.mask #psplit::after,body.mask #tp::after,body.mask #tm::after,body.mask #ti::after,body.mask #stot::after,body.mask #sint::after,body.mask #tabfd::after,body.mask #tabsv::after,body.mask #key .row b::after,body.mask article .big::after,body.mask article .big+.mute::after,body.mask #cards dl div:nth-child(-n+2) dd::after,body.mask #savs dl div:nth-child(n+2) dd::after{content:'₹ ••••';position:absolute;left:0;top:0;color:var(--ink);white-space:nowrap}
+body.mask .pop{filter:blur(7px)}
 </style></head><body><div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div><main>
 <div class="nav"><div><h1>Portfolio Tracker - mrcaption49</h1><span class="mute" id="st" role="status">Loading…</span></div>
-<button id="pdf" hidden>Download PDF</button><button class="pri" id="add">+ Add FD</button><form class="logout" method="post" action="/logout/" onsubmit="this.csrfmiddlewaretoken.value=csrf()"><input type="hidden" name="csrfmiddlewaretoken"><button>Logout</button></form><span class="bigcoin" aria-hidden="true">₹</span></div>
+<button id="eye" aria-pressed="false">🙈 Hide amounts</button><button id="pdf" hidden>Download PDF</button><button class="pri" id="add">+ Add FD</button><form class="logout" method="post" action="/logout/" onsubmit="this.csrfmiddlewaretoken.value=csrf()"><input type="hidden" name="csrfmiddlewaretoken"><button>Logout</button></form><span class="bigcoin" aria-hidden="true">₹</span></div>
 <section class="panel port"><div><span class="mute">Total investment (FDs + savings)</span><b class="pbig" id="pt">₹0</b><span class="mute" id="psplit"></span></div></section>
 <div class="tabs" id="tabs" role="tablist"><button role="tab" id="b-fd" aria-selected="true"><i aria-hidden="true">🏦</i><span><b>Fixed deposits</b><small id="tabfd">₹0</small></span></button><button role="tab" id="b-sav" aria-selected="false"><i aria-hidden="true">💳</i><span><b>Savings accounts</b><small id="tabsv">₹0</small></span></button></div>
 <div id="tfd">
@@ -342,31 +345,61 @@ $('cards').onclick=e=>{const{e:ed,x}=e.target.dataset;
  if(x){if(armed===x){armed=null;e.target.closest('article').classList.add('gone');setTimeout(async()=>{if(await save(x))pop('🗑️ FD deleted');else render()},750)}else{armed=x;render()}}
 };
 function makePdf(){
- const doc=new jspdf.jsPDF({orientation:'landscape'}),rs=v=>'Rs. '+Math.round(v).toLocaleString('en-IN');
- const cols=[['Bank',10],['Nickname',40],['Principal',69],['Rate',96],['Start',110],['Matures',133],['Days',156],['Completed',170],['Interest',190],['Maturity value',216],['Status',250]];
- let y=36;
- const line=(cells,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');cells.forEach((c,i)=>doc.text(String(c),cols[i][1],y));y+=8};
- const head=()=>{doc.setFontSize(9);line(cols.map(c=>c[0]),true);doc.line(10,y-5,287,y-5)};
- const sum=k=>view.reduce((a,x)=>a+ +x[k],0);
- doc.setFontSize(16);doc.text('Portfolio Report - mrcaption49',10,14);
- doc.setFontSize(10);doc.text(`Generated ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}. Total investment (FDs + savings) ${rs(sum('p')+list.filter(x=>x.type==='sav').reduce((a,x)=>a+ +x.bal,0))}. FDs ${rs(sum('p'))}, FD interest ${rs(sum('int'))}, maturity value ${rs(sum('mat'))}.`,10,22);
- head();
- for(const x of view){
-  if(y>190){doc.addPage();y=16;head()}
-  line([doc.splitTextToSize(x.bank,28)[0],doc.splitTextToSize(x.nick||'-',27)[0],rs(x.p),x.r+'%',show(day(x.start)),show(x.end),x.days,(!x.days?100:x.done&&x.done/x.days<.1?Math.max(.1,+(x.done/x.days*100).toFixed(1)):Math.round(x.done/x.days*100))+'%',rs(x.int),rs(x.mat),x.left>0?x.left+' days left':'Matured']);
+ const rs=v=>'Rs. '+Math.round(v).toLocaleString('en-IN');
+ const sv=list.filter(x=>x.type==='sav'),add=(a,k)=>a.reduce((t,x)=>t+ +x[k],0);
+ const fp=add(view,'p'),fi=add(view,'int'),fm=add(view,'mat'),sb=add(sv,'bal'),sy=sv.reduce((t,x)=>t+x.bal*(x.r||0)/100,0);
+ // one page only: it grows taller when there are many entries (print with Fit to page)
+ const tall=n=>10+6.5*(n?n+2:2),banksN=new Set([...view,...list.filter(x=>x.type==='sav')].map(x=>x.bank.trim().toLowerCase())).size;
+ const H=Math.max(210,31+41+(banksN?8+21*Math.ceil(banksN/4):0)+tall(view.length)+tall(sv.length)+14);
+ const doc=new jspdf.jsPDF({orientation:H>297?'portrait':'landscape',format:[297,H]});
+ const KIND={4:'Reinvested quarterly',12:'Reinvested monthly',2:'Reinvested half-yearly',1:'Reinvested yearly','-12':'Paid out monthly','-4':'Paid out quarterly',0:'Simple interest'};
+ const pc=x=>!x.days?100:x.done&&x.done/x.days<.1?Math.max(.1,+(x.done/x.days*100).toFixed(1)):Math.round(x.done/x.days*100);
+ const today=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+ let y=31;
+ const room=()=>false;
+ // cols: [title, width, right aligned]
+ const table=(title,cols,rows,total)=>{
+  const row=(cells,style)=>{
+   if(style){doc.setFillColor(...(style==='head'?[20,83,45]:style==='total'?[220,252,231]:[245,249,246]));doc.rect(10,y,277,6.5,'F')}
+   doc.setFont('helvetica',style==='head'||style==='total'?'bold':'normal');doc.setFontSize(8);doc.setTextColor(...(style==='head'?[255,255,255]:[21,58,36]));
+   let px=10;cells.forEach((c,i)=>{const[,w,right]=cols[i];doc.text(String(doc.splitTextToSize(String(c),w-3)[0]||''),right?px+w-1.5:px+1.5,y+4.4,{align:right?'right':'left'});px+=w});y+=6.5;
+  };
+  const head=()=>row(cols.map(c=>c[0]),'head');
+  room(34);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(21,58,36);doc.text(title,10,y+4);y+=6;head();
+  rows.forEach((r,i)=>{if(room(8))head();row(r,i%2?'zebra':'')});
+  if(!rows.length)row(['None added yet',...cols.slice(1).map(()=>'')]);
+  if(total){if(room(8))head();row(total,'total')}
+  y+=4;
+ };
+ doc.setFillColor(20,83,45);doc.rect(0,0,297,26,'F');doc.setTextColor(255,255,255);
+ doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Portfolio Report - mrcaption49',10,12);
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Generated '+today,10,19);
+ doc.setFontSize(9);doc.text('Total investment (FDs + savings)',287,10,{align:'right'});doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(rs(fp+sb),287,19,{align:'right'});
+ const box=(x,w,h,fill)=>{doc.setFillColor(...fill);doc.setDrawColor(187,222,196);doc.roundedRect(x,y,w,h,3,3,'FD')};
+ const text=(t,x,dy,size,bold,right)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(21,58,36);doc.text(String(t),x,y+dy,{align:right?'right':'left'})};
+ [['Fixed deposits',rs(fp),[`${view.length} deposits`,`Interest to maturity: ${rs(fi)}`,`Value at maturity: ${rs(fm)}`]],
+  ['Savings accounts',rs(sb),[`${sv.length} accounts`,`Interest a year: ${rs(sy)}`,`Balance after a year: ${rs(sb+sy)}`]],
+  ['Total of both',rs(fp+sb),[`${view.length+sv.length} holdings`,`FDs ${fp+sb?Math.round(fp/(fp+sb)*100):0}%, savings ${fp+sb?Math.round(sb/(fp+sb)*100):0}%`,`FD value + savings: ${rs(fm+sb)}`]]
+ ].forEach(([title,big,lines],i)=>{const x=10+i*94;box(x,89,36,i===2?[220,252,231]:[248,251,249]);text(title,x+5,8,10,true);text(big,x+5,16,17,true);lines.forEach((l,j)=>text(l,x+5,22+j*5,9))});
+ y+=41;
+ const banks={};for(const[b,v]of[...view.map(x=>[x.bank,+x.p]),...sv.map(x=>[x.bank,+x.bal])]){const k=b.trim().toLowerCase();(banks[k]||={name:b.trim(),v:0}).v+=v}
+ const split=Object.values(banks).sort((a,b)=>b.v-a.v);
+ if(split.length){
+  text('Money by bank (FDs + savings)',10,4,12,true);y+=7;
+  split.forEach((b,i)=>{const c=i%4,x=10+c*70.6;if(!c&&i)y+=21;
+   const share=fp+sb?b.v/(fp+sb):0;box(x,65.2,18,[255,255,255]);
+   text(doc.splitTextToSize(b.name,40)[0],x+4,6.5,9,true);text(Math.round(share*100)+'%',x+61,6.5,9,true,true);text(rs(b.v),x+4,11.5,11);
+   doc.setFillColor(225,235,228);doc.rect(x+4,y+13.5,57,2,'F');doc.setFillColor(22,128,61);doc.rect(x+4,y+13.5,57*share,2,'F')});
+  y+=22;
  }
- if(y>190){doc.addPage();y=16;head()}
- doc.line(10,y-5,287,y-5);
- line(['Total',view.length+' FDs',rs(sum('p')),'','','','','',rs(sum('int')),rs(sum('mat')),''],true);
- const sv=list.filter(x=>x.type==='sav');
- if(sv.length){
-  y+=6;const row=(c,b)=>{if(y>190){doc.addPage();y=16}doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(9);[10,70,140,200].forEach((px,i)=>doc.text(String(c[i]),px,y));y+=8};
-  row(['Savings account','Nickname','Balance','Rate'],true);
-  for(const x of sv)row([x.bank,x.nick||'-',rs(x.bal),(x.r||0)+'%']);
-  const t=sv.reduce((a,x)=>a+ +x.bal,0);row(['Savings total','',rs(t),''],true);row(['Total investment','',rs(t+sum('p')),''],true);
- }
- if(y>195){doc.addPage();y=16}
- doc.setFontSize(8);doc.text('Maturity values are estimates before TDS and tax.',10,y+4);
+ table('Fixed deposits',[['Bank',34],['Nickname',24],['Principal',25,1],['Rate',14,1],['Interest option',32],['Started',22],['Matures',22],['Days',12,1],['Done',14,1],['Interest',26,1],['Total value',28,1],['Days left',24,1]],
+  view.map(x=>[x.bank,x.nick||'-',rs(x.p),x.r+'%',KIND[x.n]||'',show(day(x.start)),show(x.end),x.days,pc(x)+'%',rs(x.int),rs(x.mat),x.left>0?x.left:'Matured']),
+  view.length?['Total','',rs(fp),'','','','','','',rs(fi),rs(fm),'']:null);
+ table('Savings accounts',[['Bank',45],['Nickname',50],['Balance',35,1],['Rate',20,1],['Share',20,1],['Monthly interest',33,1],['Yearly interest',33,1],['Balance after a year',41,1]],
+  sv.map(x=>{const yr=x.bal*(x.r||0)/100;return[x.bank,x.nick||'-',rs(x.bal),(x.r||0)+'%',(sb?Math.round(x.bal/sb*100):0)+'%',rs(yr/12),rs(yr),rs(+x.bal+yr)]}),
+  sv.length?['Total','',rs(sb),'','',rs(sy/12),rs(sy),rs(sb+sy)]:null);
+ y+=2;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,100,95);
+ doc.text('Value = FD principal plus all interest (including payouts) and current savings balances. Estimates before TDS and tax.',10,y);
  return doc;
 }
 $('pdf').onclick=async()=>{
@@ -407,6 +440,9 @@ $('b-fd').onclick=()=>tab(false);$('b-sav').onclick=()=>tab(true);
 $('savs').onpointermove=$('cards').onpointermove;$('savs').onpointerout=$('cards').onpointerout;
 function run(el){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const to=+el.textContent.replace(/\D/g,''),t0=performance.now();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/1500));el.textContent=inr(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 for(const id of['cards','savs'])new MutationObserver(()=>$(id).querySelectorAll('article.in .big').forEach(el=>{if(!el.dataset.run){el.dataset.run=1;run(el)}})).observe($(id),{childList:true});
+function setMask(on){document.body.classList.toggle('mask',on);$('eye').textContent=on?'👁️ Show amounts':'🙈 Hide amounts';$('eye').setAttribute('aria-pressed',on);try{localStorage.setItem('mask',on?'1':'')}catch(e){}}
+$('eye').onclick=()=>setMask(!document.body.classList.contains('mask'));
+try{if(localStorage.getItem('mask'))setMask(true)}catch(e){}
 function start(msg){ready=true;$('st').textContent=msg;render()}
 const csrf=()=>(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';
 async function api(path,method='GET',body){
