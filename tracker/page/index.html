@@ -214,6 +214,9 @@ body.mask .pop{filter:blur(7px)}
 .hero::before{top:52px;right:14px;font-size:40px}
 .hero .gain{margin-right:56px}
 }
+#clock{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+#clock b{font:700 1.25rem/1 ui-monospace,Consolas,"Courier New",monospace;letter-spacing:.08em;color:#86efac;background:#0b2a18;border-radius:8px;padding:8px 12px;text-shadow:0 0 8px #4ade8099;white-space:nowrap}
+#clock span{font-weight:700;font-size:.95rem}
 </style></head><body><div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div><main>
 <div class="nav"><div><h1>Portfolio Tracker - mrcaption49</h1><span class="mute" id="st" role="status">Loading…</span></div>
 <button id="eye" aria-pressed="false">🙈 Hide amounts</button><button id="pdf" hidden>Download PDF</button><button class="pri" id="add">+ Add FD</button><form class="logout" method="post" action="/logout/" onsubmit="this.csrfmiddlewaretoken.value=csrf()"><input type="hidden" name="csrfmiddlewaretoken"><button>Logout</button></form><span class="bigcoin" aria-hidden="true">₹</span></div>
@@ -456,6 +459,12 @@ for(const id of['cards','savs'])new MutationObserver(()=>$(id).querySelectorAll(
 function setMask(on){document.body.classList.toggle('mask',on);$('eye').textContent=on?'👁️ Show amounts':'🙈 Hide amounts';$('eye').setAttribute('aria-pressed',on);try{localStorage.setItem('mask',on?'1':'')}catch(e){}}
 $('eye').onclick=()=>setMask(!document.body.classList.contains('mask'));
 try{if(localStorage.getItem('mask'))setMask(true)}catch(e){}
+const clk=document.createElement('div');clk.id='clock';clk.innerHTML='<b></b><span></span>';$('st').parentElement.append(clk);
+function tick(){const d=new Date(),two=n=>String(n).padStart(2,'0');
+ clk.firstChild.textContent=`${two(d.getHours()%12||12)}:${two(d.getMinutes())}:${two(d.getSeconds())} ${d.getHours()<12?'AM':'PM'}`;
+ clk.lastChild.textContent=d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+ setTimeout(tick,1000-d.getMilliseconds())}
+tick();
 function start(msg){ready=true;$('st').textContent=msg;render()}
 const csrf=()=>(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';
 async function api(path,method='GET',body){
