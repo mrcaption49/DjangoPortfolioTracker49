@@ -59,3 +59,28 @@ class SignupTests(TestCase):
     def test_signup_can_be_closed(self):
         with self.settings(ALLOW_SIGNUP=False):
             self.assertEqual(self.client.get("/signup/").status_code, 404)
+
+
+class MutualFundTests(TestCase):
+    def test_add_list_and_delete_fund(self):
+        self.client.force_login(User.objects.create_superuser("m", "m@x.com", "pw-12345"))
+        body = {"type": "mf", "bank": "HDFC", "name": "Index Fund", "cat": "Index", "inv": 1000, "cur": 900, "sip": 0}
+        self.assertEqual(self.client.put("/api/items/mf1/", body, "application/json").status_code, 200)
+        item = self.client.get("/api/items/").json()["items"][0]
+        self.assertEqual((item["type"], item["cur"]), ("mf", 900.0))
+        self.assertEqual(self.client.get("/admin/tracker/mutualfund/").status_code, 200)
+        self.client.delete("/api/items/mf1/")
+        self.assertEqual(self.client.get("/api/items/").json()["items"], [])
+
+
+class EpfGoldTests(TestCase):
+    def test_add_list_and_admin(self):
+        self.client.force_login(User.objects.create_superuser("g", "g@x.com", "pw-12345"))
+        bodies = {"epf1": {"type": "epf", "bank": "Job", "bal": 1000, "emp": 100, "er": 50, "r": 8},
+                  "gold1": {"type": "gold", "bank": "Locker", "kind": "Jewellery", "grams": 5.5,
+                            "purity": "22K", "paid": 40000, "rate": 8000}}
+        for uid, body in bodies.items():
+            self.assertEqual(self.client.put(f"/api/items/{uid}/", body, "application/json").status_code, 200)
+        self.assertEqual({i["type"] for i in self.client.get("/api/items/").json()["items"]}, {"epf", "gold"})
+        for name in ("epfaccount", "goldholding"):
+            self.assertEqual(self.client.get(f"/admin/tracker/{name}/").status_code, 200)

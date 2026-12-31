@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
-from tracker.models import FixedDeposit, SavingsAccount
+from tracker.models import EPFAccount, FixedDeposit, GoldHolding, MutualFund, SavingsAccount
 
 # bank, nickname, principal, rate, days ago it started, years, months
 FDS = [
@@ -43,4 +43,12 @@ class Command(BaseCommand):
         for i, (bank, nick, balance, rate) in enumerate(SAVINGS, 1):
             SavingsAccount.objects.get_or_create(owner=user, uid=f"savseed{i}", defaults=dict(
                 bank=bank, nickname=nick, balance=balance, rate=rate))
+        MutualFund.objects.get_or_create(owner=user, uid="mfseed1", defaults=dict(
+            fund_house="HDFC", scheme="Sample Index Fund", category="Index",
+            invested=60000, current_value=66500, monthly_sip=5000))
+        EPFAccount.objects.get_or_create(owner=user, uid="epfseed1", defaults=dict(
+            held_at="Sample employer", balance=250000, your_monthly=3600, employer_monthly=1100, rate=8))
+        GoldHolding.objects.get_or_create(owner=user, uid="goldseed1", defaults=dict(
+            held_at="Home locker", kind="Coin or bar", purity="24K", grams=10,
+            amount_paid=70000, rate_per_gram=8000))
         self.stdout.write(self.style.SUCCESS(f"Sample data ready for {username}."))

@@ -1,6 +1,6 @@
 import uuid
 from django.contrib import admin
-from .models import FixedDeposit, SavingsAccount
+from .models import EPFAccount, FixedDeposit, GoldHolding, MutualFund, SavingsAccount
 
 
 class OwnedAdmin(admin.ModelAdmin):
@@ -32,3 +32,26 @@ class SavingsAccountAdmin(OwnedAdmin):
     prefix = "sav"
     list_display = ("bank", "nickname", "balance", "rate", "owner")
     list_filter = ("bank",)
+
+
+@admin.register(MutualFund)
+class MutualFundAdmin(OwnedAdmin):
+    prefix = "mf"
+    list_display = ("scheme", "fund_house", "category", "invested", "current_value", "gain", "monthly_sip", "owner")
+    list_filter = ("category", "fund_house")
+    search_fields = ("scheme", "fund_house")
+
+
+@admin.register(EPFAccount)
+class EPFAccountAdmin(OwnedAdmin):
+    prefix = "epf"
+    list_display = ("held_at", "balance", "your_monthly", "employer_monthly", "rate", "owner")
+    search_fields = ("held_at",)
+
+
+@admin.register(GoldHolding)
+class GoldHoldingAdmin(OwnedAdmin):
+    prefix = "gold"
+    list_display = ("held_at", "kind", "purity", "grams", "amount_paid", "current_value", "owner")
+    list_filter = ("kind", "purity")
+    search_fields = ("held_at",)

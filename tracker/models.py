@@ -61,3 +61,58 @@ class FixedDeposit(Holding):
 
 class SavingsAccount(Holding):
     balance = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(0)])
+
+
+class MutualFund(models.Model):
+    CATEGORIES = [(c, c) for c in ("Equity", "Index", "ELSS", "Hybrid", "Debt", "Other")]
+    uid = models.CharField(max_length=40, editable=False, blank=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    fund_house = models.CharField(max_length=40)
+    scheme = models.CharField(max_length=80)
+    category = models.CharField(max_length=10, choices=CATEGORIES, default="Equity")
+    invested = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(1)])
+    current_value = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(0)])
+    monthly_sip = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+
+    @property
+    def gain(self):
+        return self.current_value - self.invested
+
+    def __str__(self):
+        return self.scheme
+
+
+class Owned(models.Model):
+    uid = models.CharField(max_length=40, editable=False, blank=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    held_at = models.CharField(max_length=40)
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.held_at
+
+
+def money():
+    return models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(0)])
+
+
+class EPFAccount(Owned):
+    balance = money()
+    your_monthly = money()
+    employer_monthly = money()
+    rate = models.DecimalField(max_digits=5, decimal_places=2, validators=[MinValueValidator(0), MaxValueValidator(25)])
+
+
+class GoldHolding(Owned):
+    KINDS = [(k, k) for k in ("Jewellery", "Coin or bar", "Digital gold", "Sovereign Gold Bond", "Gold ETF")]
+    kind = models.CharField(max_length=20, choices=KINDS)
+    purity = models.CharField(max_length=3, choices=[(p, p) for p in ("24K", "22K", "18K")])
+    grams = models.DecimalField(max_digits=10, decimal_places=3, validators=[MinValueValidator(0)])
+    amount_paid = money()
+    rate_per_gram = money()
+
+    @property
+    def current_value(self):
+        return round(self.grams * self.rate_per_gram, 2)
